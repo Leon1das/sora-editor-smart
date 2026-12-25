@@ -235,7 +235,7 @@ private static int findBreakPoint(char[] text, int start, int max) {
     for (int i = max; i > min; i--) {
         char prev = text[i - 1], cur = text[i];
         if (prev == ' ' || prev == '\t' || prev == ',' || prev == ';'
-                || prev == '(' || prev == '{' || prev == '['
+                || (prev == '(' && cur != ')') || (prev == '{' && cur != '}') || (prev == '[' && cur != ']')
                 || (cur == '.' && prev != '.' && prev != '?' && !Character.isDigit(prev))) {
             return i;
         }
