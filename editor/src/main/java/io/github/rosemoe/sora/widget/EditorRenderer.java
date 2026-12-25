@@ -1215,7 +1215,7 @@ public class EditorRenderer {
             }
             // Get visible region on the line
             long charPos = findDesiredVisibleChar(offset3, line, rowInf.startColumn, rowInf.endColumn);
-            float paintingOffset = CharPosDesc.getPixelWidthOrOffset(charPos) - offset2;
+            float paintingOffset = CharPosDesc.getPixelWidthOrOffset(charPos) - offset2 + rowIndent(row);
 
             var drawCurrentLineBg = line == currentLine && !editor.getCursorAnimator().isRunning() && editor.isEditable();
             if (!drawCurrentLineBg || editor.getProps().drawCustomLineBgOnCurrentLine) {
@@ -1326,7 +1326,7 @@ public class EditorRenderer {
             // Get visible region on the line
             long charPos = findDesiredVisibleChar(offset3, line, rowInf.startColumn, rowInf.endColumn);
             int firstVisibleChar = CharPosDesc.getTextOffset(charPos);
-            float paintingOffset = CharPosDesc.getPixelWidthOrOffset(charPos) - offset2;
+            float paintingOffset = CharPosDesc.getPixelWidthOrOffset(charPos) - offset2 + rowIndent(row);
             charPos = findDesiredVisibleChar(editor.getWidth() - paintingOffset, line, firstVisibleChar, rowInf.endColumn, rowInf.startColumn, true);
             int lastVisibleChar = CharPosDesc.getTextOffset(charPos);
 
@@ -1609,8 +1609,8 @@ public class EditorRenderer {
                     } else {
                         endX = measureText(getLine(row.lineIndex), row.lineIndex, row.startColumn, Math.max(0, end.column - row.startColumn));
                     }
-                    startX += offset;
-                    endX += offset;
+                    startX += offset + rowIndent(i);
+                    endX += offset + rowIndent(i);
                     // Make it always visible
                     if (Math.abs(startX - endX) < 1e-2) {
                         endX = startX + paintGeneral.measureText("a");
@@ -1747,6 +1747,11 @@ public class EditorRenderer {
      * @param highlightEnd   Region end
      * @param color          Color of background
      */
+    private float rowIndent(int row) {
+        var layout = editor.getLayout();
+        return layout instanceof WordwrapLayout ? ((WordwrapLayout) layout).getRowIndent(row) : 0f;
+    }
+
     protected void drawRowRegionBackground(Canvas canvas, int row, int line, int highlightStart, int highlightEnd, int rowStart, int rowEnd, int color) {
         highlightStart = Math.max(highlightStart, rowStart);
         highlightEnd = Math.min(highlightEnd, rowEnd);
@@ -1757,7 +1762,7 @@ public class EditorRenderer {
             var lineObj = getLine(line);
             var empty = true;
             paintGeneral.setColor(color);
-            float paintingOffset = editor.measureTextRegionOffset() - editor.getOffsetX();
+            float paintingOffset = editor.measureTextRegionOffset() - editor.getOffsetX() + rowIndent(row);
             for (int i = 0; i < dirs.getRunCount(); i++) {
                 int sharedStart = Math.max(highlightStart, dirs.getRunStart(i));
                 int sharedEnd = Math.min(highlightEnd, dirs.getRunEnd(i));
@@ -2456,7 +2461,7 @@ public class EditorRenderer {
             var lineText = getLine(line);
             var column = lineText.length();
             canvas.save();
-            var horizontalOffset = textOffset;
+            var horizontalOffset = textOffset + rowIndent(position.row);
             boolean first = true;
             // Find spans to draw
             Span nextSpan = null;
@@ -2486,27 +2491,27 @@ public class EditorRenderer {
                     if (TextStyle.isItalics(span.getStyleBits())) {
                         var path = new Path();
                         var y = editor.getRowBottomOfText(position.row) - editor.getOffsetY();
-                        path.moveTo(textOffset + position.left, y);
-                        path.lineTo(textOffset + position.left - RenderingConstants.TEXT_SKEW_X * y, 0f);
+                        path.moveTo(textOffset + rowIndent(position.row) + position.left, y);
+                        path.lineTo(textOffset + rowIndent(position.row) + position.left - RenderingConstants.TEXT_SKEW_X * y, 0f);
                         path.lineTo(editor.getWidth(), 0f);
                         path.lineTo(editor.getWidth(), editor.getHeight());
                         path.close();
                         canvas.clipPath(path);
                     } else {
-                        canvas.clipRect(textOffset + position.left, 0, editor.getWidth(), editor.getHeight());
+                        canvas.clipRect(textOffset + rowIndent(position.row) + position.left, 0, editor.getWidth(), editor.getHeight());
                     }
 
                     if (TextStyle.isItalics(span.getStyleBits())) {
                         var path = new Path();
                         var y = editor.getRowBottomOfText(position.row) - editor.getOffsetY();
-                        path.moveTo(textOffset + position.right, y);
-                        path.lineTo(textOffset + position.right - RenderingConstants.TEXT_SKEW_X * y, 0f);
+                        path.moveTo(textOffset + rowIndent(position.row) + position.right, y);
+                        path.lineTo(textOffset + rowIndent(position.row) + position.right - RenderingConstants.TEXT_SKEW_X * y, 0f);
                         path.lineTo(0, 0f);
                         path.lineTo(0, editor.getHeight());
                         path.close();
                         canvas.clipPath(path);
                     } else {
-                        canvas.clipRect(0, 0, textOffset + position.right, editor.getHeight());
+                        canvas.clipRect(0, 0, textOffset + rowIndent(position.row) + position.right, editor.getHeight());
                     }
 
                     // Patch the text

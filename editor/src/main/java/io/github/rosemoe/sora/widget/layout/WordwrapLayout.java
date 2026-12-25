@@ -64,8 +64,38 @@ public class WordwrapLayout extends AbstractLayout {
         if (clearCache) {
             rowTable.clear();
         }
-        width = editor.getWidth() - (int) (editor.measureTextRegionOffset() + editor.getTextPaint().measureText("a"));
+        width = editor.getWidth() - (int) (editor.measureTextRegionOffset() + editor.getTextPaint().measureText("aa"));
         breakAllLines();
+    }
+
+    /** Lebar indentasi baris asal, maksimal setengah lebar layar */
+    private float indentOf(int line, ContentLine content, Paint paint) {
+        var chars = content.value;
+        int n = 0;
+        while (n < content.length() && (chars[n] == ' ' || chars[n] == '\t')) {
+            n++;
+        }
+        if (n == 0 || n == content.length()) {
+            return 0f;
+        }
+        float space = paint.measureText(" ");
+        float indent = 0f;
+        for (int i = 0; i < n; i++) {
+            indent += chars[i] == '\t' ? space * editor.getTabWidth() : space;
+        }
+        return Math.min(indent, width / 2f);
+    }
+
+    /** Geseran horizontal untuk sebuah row (0 untuk row pertama tiap baris) */
+    public float getRowIndent(int row) {
+        if (rowTable == null || row < 0 || row >= rowTable.size()) {
+            return 0f;
+        }
+        var region = rowTable.get(row);
+        if (region.startColumn == 0 || region.line >= text.getLineCount()) {
+            return 0f;
+        }
+        return indentOf(region.line, text.getLine(region.line), editor.getTextPaint());
     }
 
     public List<RowRegion> getRowTable() {
@@ -179,9 +209,11 @@ public class WordwrapLayout extends AbstractLayout {
     int start = 0;
     int len = sequence.length();
     var text = sequence.value;
+    var usedPaint = paint == null ? editor.getTextPaint() : paint;
+    float indent = indentOf(line, sequence, usedPaint);
 
     while (start < len) {
-        var next = CharPosDesc.getTextOffset(editor.getRenderer().findFirstVisibleCharForWordwrap(width, line, start, len, 0, paint == null ? editor.getTextPaint() : paint));
+        var next = CharPosDesc.getTextOffset(editor.getRenderer().findFirstVisibleCharForWordwrap(start == 0 ? width : width - indent, line, start, len, 0, usedPaint));
         if (next <= start) {
             next = start + 1;
         }
@@ -396,7 +428,7 @@ private static boolean isIdentifier(char c) {
         int row = (int) (yOffset / editor.getRowHeight());
         row = Math.max(0, Math.min(row, rowTable.size() - 1));
         RowRegion region = rowTable.get(row);
-        int column = BidiLayout.horizontalIndex(editor, this, text, region.line, region.startColumn, region.endColumn, xOffset);
+        int column = BidiLayout.horizontalIndex(editor, this, text, region.line, region.startColumn, region.endColumn, xOffset - getRowIndent(row));
         return IntPair.pack(region.line, column);
     }
 
@@ -428,7 +460,7 @@ private static boolean isIdentifier(char c) {
                 }
             }
             dest[0] = editor.getRowBottom(row);
-            dest[1] = BidiLayout.horizontalOffset(editor, this, text, region.line, region.startColumn, region.endColumn, column);
+            dest[1] = BidiLayout.horizontalOffset(editor, this, text, region.line, region.startColumn, region.endColumn, column) + getRowIndent(row);
         } else {
             dest[0] = dest[1] = 0;
         }

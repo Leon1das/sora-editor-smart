@@ -2141,6 +2141,9 @@ public class CodeEditor extends View implements ContentListener, Formatter.Forma
         var row = layout.getRowAt(rowIdx);
         var layoutMax = renderer.measureText(text.getLine(row.lineIndex), row.lineIndex, row.startColumn, row.endColumn - row.startColumn);
         var textRegionX = measureTextRegionOffset();
+        if (layout instanceof WordwrapLayout) {
+            textRegionX += ((WordwrapLayout) layout).getRowIndent(rowIdx);
+        }
         var lineRegionRightX = textRegionX + layoutMax;
         var offset = getOffsetX() + x;
         return offset >= textRegionX && offset <= lineRegionRightX;
