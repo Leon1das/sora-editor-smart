@@ -186,7 +186,8 @@ public class WordwrapLayout extends AbstractLayout {
             next = start + 1;
         }
         if (antiWordBreaking && next < len) {
-            next = findBreakPoint(text, start, next);
+    next = findBreakPoint(text, start, next);
+    while (next < len && (text[next] == ' ' || text[next] == '\t')) next++;
         }
         breakpoints.add(next);
         start = next;
