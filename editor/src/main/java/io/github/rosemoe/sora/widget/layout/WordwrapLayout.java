@@ -176,32 +176,48 @@ public class WordwrapLayout extends AbstractLayout {
     }
 
     private void breakLine(int line, ContentLine sequence, List<Integer> breakpoints, @Nullable Paint paint) {
-        int start = 0;
-        int len = sequence.length();
-        var text = sequence.value;
+    int start = 0;
+    int len = sequence.length();
+    var text = sequence.value;
 
-        while (start < len) {
-            var next = CharPosDesc.getTextOffset(editor.getRenderer().findFirstVisibleCharForWordwrap(width, line, start, len, 0, paint == null ? editor.getTextPaint() : paint));
-            // Force to break the text, though no space is available
-            if (next == start) {
-                next++;
-            }
-            if (antiWordBreaking && MyCharacter.isAlpha(text[next - 1]) && next < len && (MyCharacter.isAlpha(text[next]) || text[next] == '-')) {
-                int wordStart = next - 1;
-                while (wordStart > start && MyCharacter.isAlpha(text[wordStart - 1])) {
-                    wordStart--;
-                }
-                if (wordStart > start) {
-                    next = wordStart;
-                }
-            }
-            breakpoints.add(next);
-            start = next;
+    while (start < len) {
+        var next = CharPosDesc.getTextOffset(editor.getRenderer().findFirstVisibleCharForWordwrap(width, line, start, len, 0, paint == null ? editor.getTextPaint() : paint));
+        if (next <= start) {
+            next = start + 1;
         }
-        if (!breakpoints.isEmpty() && breakpoints.get(breakpoints.size() - 1) == sequence.length()) {
-            breakpoints.remove(breakpoints.size() - 1);
+        if (antiWordBreaking && next < len) {
+            next = findBreakPoint(text, start, next);
+        }
+        breakpoints.add(next);
+        start = next;
+    }
+    if (!breakpoints.isEmpty() && breakpoints.get(breakpoints.size() - 1) == len) {
+        breakpoints.remove(breakpoints.size() - 1);
+    }
+}
+
+private static int findBreakPoint(char[] text, int start, int max) {
+    // Jangan mundur lebih dari setengah baris
+    int min = start + (max - start) / 2;
+    for (int i = max; i > min; i--) {
+        char prev = text[i - 1], cur = text[i];
+        if (prev == ' ' || prev == '\t' || prev == ',' || prev == ';'
+                || prev == '(' || prev == '{' || prev == '['
+                || (cur == '.' && prev != '.' && prev != '?' && !Character.isDigit(prev))) {
+            return i;
         }
     }
+    // Cadangan: jangan belah nama variabel/fungsi
+    int i = max;
+    while (i > start && isIdentifier(text[i - 1]) && isIdentifier(text[i])) {
+        i--;
+    }
+    return i > start ? i : max;
+}
+
+private static boolean isIdentifier(char c) {
+    return Character.isLetterOrDigit(c) || c == '_';
+}
 
     @Override
     public void beforeReplace(@NonNull Content content) {
